@@ -1,5 +1,5 @@
 SPAREPART INVENTORY SYSTEM - READY-TO-USE PACKAGE
-Database migration version 1 (initial_schema)
+Database migration version 2 (add_inventory_movement_type)
 
 Contents
   SIS.xlsm     the application (Excel). All code is inside.
@@ -57,17 +57,22 @@ Several people can use the same SIS.accdb when SIS.xlsm and SIS.accdb
 are together in a shared folder that has a normal drive path (for
 example a network drive). Every user must be added in MD_USER.
 
-OneDrive / SharePoint: when Excel reports the workbook location as a
-web address (https://...), the application does not look next to the
-workbook but uses this fixed path (set in coreConfig.databasePath):
-  C:\Users\<Windows user>\OneDrive - Philip Morris International\
-  Sparepart Inventory System\System\Sparepart Inventory System Ver 5\
-  Sparepart Inventory System Ver 5.accdb
+Database somewhere else (OneDrive / SharePoint): SETTINGS sheet,
+DATABASE table (from cell V8), one row per Windows user:
+  USERNAME  the Windows login, or * for everybody else
+  PATH DB   the .accdb file, or the folder that holds SIS.accdb
+  CHECK     double-click: shows the file and whether it exists
+A user's own row is used exactly as written. The * row is used for
+everybody else, with the folder after \Users\ replaced by the login
+of whoever opens the workbook. Without a row the application uses the
+SIS.accdb next to the workbook (a web address https://... is turned
+into the local OneDrive folder). The table is made the first time the
+SETTINGS sheet is opened; save the workbook afterwards.
 
 
 REPAIRING OR UPGRADING A DATABASE (migration folder)
 ----------------------------------------------------
-The SIS.accdb in this package is already at version 1, so a new
+The SIS.accdb in this package is already at version 2, so a new
 installation does not need this step.
 
 Use it for an EXISTING database that was made with an older version,

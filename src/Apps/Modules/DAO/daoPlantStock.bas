@@ -55,6 +55,61 @@ Public Function ListByPlant( _
 End Function
 
 
+' manufacturing_plant_stock_list_as_of
+' The rows of ListByPlant on asOfDate (REKAP INVENTORY):
+' StockOnDate = stock card balance at the end of asOfDate,
+' RequestMonths / CoveredRequestMonths = rolling months of the
+' last 12 with a request (see the query). coveredMonthCount: the
+' months fully inside the data history. Same page keys as
+' ListByPlant; total rows: CountByPlant.
+Public Function ListByPlantAsOf( _
+    ByVal conn As ADODB.connection, _
+    ByVal plantItem As ManufacturingPlant, _
+    ByVal asOfDate As Date, _
+    ByVal coveredMonthCount As Long, _
+    Optional ByVal page As PageRequest = Nothing) As Collection
+
+    Dim cmd As ADODB.Command
+    Dim rs As ADODB.recordset
+    Dim stocks As Collection
+    Dim stockItem As ManufacturingPlantStock
+
+    If page Is Nothing Then Set page = New PageRequest
+
+    Set cmd = managerDatabase.CreateCommand(conn, "manufacturing_plant_stock_list_as_of")
+
+    managerDatabase.AddLongParameter cmd, "p_manufacturing_plant_id", plantItem.Id
+    managerDatabase.AddDateParameter cmd, "p_as_of_date", DateValue(asOfDate)
+    managerDatabase.AddLongParameter cmd, "p_covered_months", coveredMonthCount
+    managerDatabase.AddPageFilterParameters cmd, page, False
+    managerDatabase.AddTextParameter cmd, "p_direction", page.Direction, 4
+    managerDatabase.AddTextParameter cmd, "p_key_text", page.KeyText, 255
+    managerDatabase.AddLongParameter cmd, "p_key_id", page.KeyId
+
+    Set rs = managerDatabase.ExecuteRecordset(cmd)
+    managerDatabase.MoveToPageStart rs, page
+
+    Set stocks = New Collection
+
+    Do While Not rs.EOF
+        If managerDatabase.IsPageFull(stocks.Count, page) Then Exit Do
+
+        Set stockItem = MapStock(rs, plantItem)
+        stockItem.StockOnDate = managerDatabase.FieldLong(rs, "stock_on_date")
+        stockItem.RequestMonths = managerDatabase.FieldLong(rs, "request_months")
+        stockItem.CoveredRequestMonths = managerDatabase.FieldLong(rs, "covered_request_months")
+        stocks.Add stockItem
+
+        rs.MoveNext
+    Loop
+
+    managerDatabase.CloseRecordset rs
+
+    Set ListByPlantAsOf = stocks
+
+End Function
+
+
 ' manufacturing_plant_stock_count
 ' Number of rows ListByPlant returns over all pages.
 Public Function CountByPlant( _

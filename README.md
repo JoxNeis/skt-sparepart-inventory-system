@@ -276,6 +276,33 @@ reorder_point = safety_stock + average_daily_usage × lead_time_days
 
 `service_level_z` defaults to 1.65 (95 % service level).
 
+### Inventory recap on a date and sparepart type
+
+**REKAP INVENTORY** shows the plant on the day chosen in **TANGGAL** (K6,
+double-click for the date form; choosing a date loads it). JUMLAH STOK is the
+stock card balance at the end of that day, so a backdated report is possible.
+**DATA PER TANGGAL** is when the recap was loaded: a backdated document entered
+after that time only shows after REFRESH. The planning columns (ROP, safety
+stock, ...) are always the current values.
+
+**TIPE SPAREPART** classifies every sparepart from its active requests in the
+12 rolling months up to TANGGAL (month 0 = the month ending on TANGGAL, month 1
+the one before it, ...), in `manufacturing_plant_stock_list_as_of`:
+
+| Type | Rule | Colour |
+| --- | --- | --- |
+| FAST MOVING | a request in every covered month | green |
+| SLOW MOVING | at least one request, but a covered month without one | yellow |
+| NON MOVING | no request in the last 12 months | red |
+| DATA BELUM CUKUP | fewer than 3 covered months | grey |
+
+*Covered months* are the months that lie completely inside the request history
+of the plant, at most 12. The history starts at the earlier of the plant's first
+document in the application (go-live, `transactions.created_at`) and its
+earliest active request (`request_get_history_start`), so old requests imported
+with their real dates count. A plant live for 5 months is judged on those 5
+months: FAST MOVING is shown early, without waiting a year.
+
 ### Activity log
 
 Every create, update request, approval and master data change writes one row to
@@ -412,6 +439,29 @@ Sheet (event) -> Controller -> Service -> DAO -> managerDatabase -> SIS.accdb
 5. Open the workbook, choose the plant in **SETTINGS > LOKASI** and register
    your Windows user in **MASTER DATA USER**: every document stores who made
    it.
+
+#### Database path per user
+
+**SETTINGS > DATABASE** (table `TableDatabasePath`, from V8) says which
+`.accdb` each Windows user opens. This matters when people reach the same
+SharePoint library through different folders.
+
+| USERNAME | PATH DB | CHECK |
+| --- | --- | --- |
+| `*` | `C:\Users\anyone\OneDrive - Philip Morris International\SIS\SIS.accdb` | CHECK |
+| `JSUBAGYO` | `C:\Users\JSUBAGYO\Philip Morris International\Site - Documents\SIS` | CHECK |
+
+- The row with your Windows login (ignoring case) is used exactly as written.
+  Otherwise the `*` row is used, with the folder after `\Users\` replaced by
+  your login so that one path fits every profile. Without either, the old
+  single PATH DB cell (L10) and then the workbook folder are used.
+- PATH DB may be the `.accdb` file or its folder (then `SIS.accdb` in it).
+  Quotes from *Copy as path* are ignored.
+- **CHECK** (double-click) shows the file the row points to, whether it exists,
+  and the database you are using now. Editing the table reconnects on the next
+  database call.
+- The table is made the first time SETTINGS is opened. The old PATH DB cell
+  becomes the `*` row and is then emptied. Save the workbook afterwards.
 
 A database built before quantity 0 meant "deleted" still has
 `quantity > 0` checks on `orders` and `requests`. The migration does not

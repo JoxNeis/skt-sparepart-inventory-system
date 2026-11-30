@@ -112,6 +112,50 @@ Public Function CountRequests( _
 End Function
 
 
+' request_get_history_start
+' The day the request history of the plant starts: the
+' earlier of its first document (go-live) and its earliest
+' active request. 0 when the plant has no documents yet.
+Public Function GetHistoryStart( _
+    ByVal conn As ADODB.connection, _
+    ByVal plantId As Long) As Date
+
+    Dim cmd As ADODB.Command
+    Dim rs As ADODB.recordset
+    Dim firstTransaction As Date
+    Dim firstRequest As Date
+    Dim result As Date
+
+    Set cmd = managerDatabase.CreateCommand(conn, "request_get_history_start")
+
+    managerDatabase.AddLongParameter cmd, "p_manufacturing_plant_id", plantId
+
+    Set rs = managerDatabase.ExecuteRecordset(cmd)
+
+    If Not rs.EOF Then
+        firstTransaction = managerDatabase.FieldDate(rs, "first_transaction_at")
+        firstRequest = managerDatabase.FieldDate(rs, "first_request_date")
+    End If
+
+    managerDatabase.CloseRecordset rs
+
+    If firstTransaction = 0 Then
+        result = firstRequest
+    ElseIf firstRequest = 0 Then
+        result = firstTransaction
+    ElseIf firstRequest < firstTransaction Then
+        result = firstRequest
+    Else
+        result = firstTransaction
+    End If
+
+    If result <> 0 Then result = DateValue(result)
+
+    GetHistoryStart = result
+
+End Function
+
+
 ' =========================================================
 ' INTERNAL
 ' =========================================================

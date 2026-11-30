@@ -39,6 +39,13 @@ Private mServiceLevelZ As Double
 Private mCreatedAt As Date
 Private mUpdatedAt As Date
 
+' Not columns: filled when the rows are read for a date
+' (daoPlantStock.ListByPlantAsOf, servicePlantStock).
+Private mStockOnDate As Long
+Private mRequestMonths As Long
+Private mCoveredRequestMonths As Long
+Private mMovementType As String
+
 
 Private Sub Class_Initialize()
     mServiceLevelZ = DEFAULT_SERVICE_LEVEL_Z
@@ -275,6 +282,53 @@ End Property
 
 Public Property Let UpdatedAt(ByVal value As Date)
     mUpdatedAt = value
+End Property
+
+
+' =========================================================
+' ON A DATE (REKAP INVENTORY)       not stored
+'   StockOnDate          stock card balance at the end of
+'                        the chosen date
+'   RequestMonths        rolling months (of the last 12) with
+'                        at least one request
+'   CoveredRequestMonths the same, only the months fully
+'                        inside the data history
+'   MovementType         FAST MOVING / SLOW MOVING /
+'                        NON MOVING / DATA BELUM CUKUP
+'                        (servicePlantStock.ClassifyMovement)
+' =========================================================
+Public Property Get StockOnDate() As Long
+    StockOnDate = mStockOnDate
+End Property
+
+Public Property Let StockOnDate(ByVal value As Long)
+    ' A stock card never goes below 0; show 0 if it ever does.
+    If value < 0 Then value = 0
+    mStockOnDate = value
+End Property
+
+Public Property Get RequestMonths() As Long
+    RequestMonths = mRequestMonths
+End Property
+
+Public Property Let RequestMonths(ByVal value As Long)
+    mRequestMonths = value
+End Property
+
+Public Property Get CoveredRequestMonths() As Long
+    CoveredRequestMonths = mCoveredRequestMonths
+End Property
+
+Public Property Let CoveredRequestMonths(ByVal value As Long)
+    mCoveredRequestMonths = value
+End Property
+
+Public Property Get MovementType() As String
+    MovementType = mMovementType
+End Property
+
+Public Property Let MovementType(ByVal value As String)
+    mMovementType = value
 End Property
 
 

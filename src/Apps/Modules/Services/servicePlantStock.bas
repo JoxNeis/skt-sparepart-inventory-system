@@ -16,6 +16,18 @@ Option Explicit
 '                   * Sqr(lead_time_days)
 '   reorder_point = safety_stock
 '                   + average_daily_usage * lead_time_days
+'
+' Movement type on a date D (REKAP INVENTORY), from the
+' active requests of the plant in the 12 rolling months up to
+' D (month 0 = D - 1 month .. D, month 1 the month before ...):
+'   covered = months fully inside the request history (from
+'             daoRequest.GetHistoryStart up to D), at most 12
+'   covered < 3                       DATA BELUM CUKUP
+'   a request in every covered month  FAST MOVING
+'   at least one request              SLOW MOVING
+'   no request                        NON MOVING
+' A new application (less than a year of data) is judged on
+' the months it has, so FAST MOVING is known early.
 ' =========================================================
 
 Private Const MODULE_NAME As String = "servicePlantStock"
@@ -36,6 +48,18 @@ Public Const InvalidLeadTime As Long = 17503
 Public Const InvalidAverageDailyUsage As Long = 17504
 Public Const InvalidDailyDemandStdDev As Long = 17505
 Public Const UpdateReorderPointFailed As Long = 17506
+
+' Movement types (REKAP INVENTORY > TIPE SPAREPART).
+Public Const MOVEMENT_FAST As String = "FAST MOVING"
+Public Const MOVEMENT_SLOW As String = "SLOW MOVING"
+Public Const MOVEMENT_NON As String = "NON MOVING"
+Public Const MOVEMENT_NO_DATA As String = "DATA BELUM CUKUP"
+
+' Months looked back for the movement type.
+Public Const MOVEMENT_HISTORY_MONTHS As Long = 12
+
+' Fewer covered months than this: DATA BELUM CUKUP.
+Public Const MOVEMENT_MIN_MONTHS As Long = 3
 
 
 ' Stock rows of the active spareparts of the plant, by
@@ -74,6 +98,110 @@ ErrorHandler:
     managerError.Rethrow errInfo, _
         MODULE_NAME & ".ListPlantStocks", _
         "Gagal mengambil data stok."
+
+End Function
+
+
+' The rows of ListPlantStocks on asOfDate: StockOnDate (stock
+' card at the end of the day) and MovementType filled in.
+' Planning columns are the current values. Total rows:
+' CountPlantStocks.
+Public Function ListPlantStocksAsOf( _
+    ByVal plantName As String, _
+    ByVal asOfDate As Date, _
+    Optional ByVal page As PageRequest = Nothing) As Collection
+
+    On Error GoTo ErrorHandler
+
+    Dim conn As ADODB.connection
+    Dim plantItem As ManufacturingPlant
+    Dim stocks As Collection
+    Dim stockItem As ManufacturingPlantStock
+    Dim covered As Long
+    Dim inTransaction As Boolean
+    Dim errInfo As ErrorInfo
+
+    asOfDate = DateValue(asOfDate)
+
+    Set conn = managerDatabase.GetConnection()
+    Set plantItem = serviceManufacturingPlant.FindPlant(conn, plantName)
+
+    managerDatabase.BeginTransaction conn
+    inTransaction = True
+
+    daoPlantStock.CreateMissing conn, plantItem.Id
+
+    managerDatabase.CommitTransaction conn
+    inTransaction = False
+
+    covered = CoveredMonths(daoRequest.GetHistoryStart(conn, plantItem.Id), asOfDate)
+
+    Set stocks = daoPlantStock.ListByPlantAsOf(conn, plantItem, asOfDate, covered, page)
+
+    For Each stockItem In stocks
+        stockItem.MovementType = ClassifyMovement( _
+            covered, stockItem.RequestMonths, stockItem.CoveredRequestMonths)
+    Next stockItem
+
+    Set ListPlantStocksAsOf = stocks
+
+    Exit Function
+
+ErrorHandler:
+    errInfo = managerError.CaptureError()
+    If inTransaction Then managerDatabase.RollbackTransaction conn
+
+    managerError.Rethrow errInfo, _
+        MODULE_NAME & ".ListPlantStocksAsOf", _
+        "Gagal mengambil data stok per tanggal."
+
+End Function
+
+
+' Rolling months before asOfDate (0 .. MOVEMENT_HISTORY_MONTHS)
+' that lie completely inside the history that starts on
+' historyStart. Month k runs from the day after
+' DateAdd("m", -(k + 1), asOfDate) up to DateAdd("m", -k, asOfDate).
+' 0 when there is no history (historyStart = 0) or it starts
+' after asOfDate.
+Public Function CoveredMonths( _
+    ByVal historyStart As Date, _
+    ByVal asOfDate As Date) As Long
+
+    Dim k As Long
+
+    CoveredMonths = 0
+
+    If historyStart = 0 Then Exit Function
+
+    historyStart = DateValue(historyStart)
+    asOfDate = DateValue(asOfDate)
+
+    For k = 0 To MOVEMENT_HISTORY_MONTHS - 1
+        If historyStart > DateAdd("m", -(k + 1), asOfDate) + 1 Then Exit For
+        CoveredMonths = k + 1
+    Next k
+
+End Function
+
+
+' Movement type from the covered months (CoveredMonths), the
+' months of the last 12 with a request and the covered months
+' with a request. See the header of this module.
+Public Function ClassifyMovement( _
+    ByVal coveredMonthCount As Long, _
+    ByVal requestMonths As Long, _
+    ByVal coveredRequestMonths As Long) As String
+
+    If coveredMonthCount < MOVEMENT_MIN_MONTHS Then
+        ClassifyMovement = MOVEMENT_NO_DATA
+    ElseIf coveredRequestMonths >= coveredMonthCount Then
+        ClassifyMovement = MOVEMENT_FAST
+    ElseIf requestMonths > 0 Then
+        ClassifyMovement = MOVEMENT_SLOW
+    Else
+        ClassifyMovement = MOVEMENT_NON
+    End If
 
 End Function
 
