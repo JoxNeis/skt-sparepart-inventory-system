@@ -172,6 +172,8 @@ Public Sub AddRow( _
 
     managerTable.SelectCell tbl, newRow, COL_SPAREPART
 
+    managerForm.ShowSuccess "Baris baru (baris ke-" & newRow & ") berhasil ditambahkan."
+
     Exit Sub
 
 ErrorHandler:
@@ -202,6 +204,11 @@ Public Sub ClearTable( _
     PrepareTable GetTable(ws)
 
     managerForm.EndBusy state
+
+    If askFirst Then
+        managerForm.ShowSuccess "Tabel request berhasil dibersihkan."
+    End If
+
     Exit Sub
 
 ErrorHandler:
@@ -232,6 +239,8 @@ Public Sub DeleteRow( _
     state = managerForm.BeginBusy()
     controllerShared.DeleteInputRow tbl, rowIndex, COL_DELETE, managerSheet.LABEL_DELETE
     managerForm.EndBusy state
+
+    managerForm.ShowSuccess "Baris ke-" & rowIndex & " berhasil dihapus."
 
     Exit Sub
 

@@ -22,7 +22,10 @@ Option Explicit
 '       The key is the sort key of the last (NEXT) or first
 '       (PREV) row of the current page: KeyDate + KeyId for the
 '       document lists, KeyText + KeyId for the stock list,
-'       KeyDate + KeyText + KeyText2 for the stock card.
+'       KeyDate + KeyText + KeyText2 for the stock card,
+'       KeyNumber + KeyId for the order report (largest
+'       number first; the first page starts at the largest
+'       Long).
 '   PageSize
 '       rows per page; 0 = every row (no paging).
 '
@@ -36,6 +39,7 @@ Public KeyDate As Date
 Public KeyId As Long
 Public KeyText As String
 Public KeyText2 As String
+Public KeyNumber As Long
 Public PageSize As Long
 
 Private Const DIRECTION_NEXT As String = "NEXT"
@@ -45,6 +49,7 @@ Private Const DIRECTION_PREV As String = "PREV"
 Private Sub Class_Initialize()
     Direction = DIRECTION_NEXT
     KeyDate = #1/1/1900#
+    KeyNumber = 2147483647
 End Sub
 
 
@@ -88,6 +93,7 @@ Public Function Moved( _
     result.KeyId = keyRow.KeyId
     result.KeyText = keyRow.KeyText
     result.KeyText2 = keyRow.KeyText2
+    result.KeyNumber = keyRow.KeyNumber
 
     Set Moved = result
 
@@ -100,7 +106,8 @@ Public Function KeyOf( _
     ByVal rowDate As Date, _
     ByVal rowId As Long, _
     Optional ByVal rowText As String = vbNullString, _
-    Optional ByVal rowText2 As String = vbNullString) As PageRequest
+    Optional ByVal rowText2 As String = vbNullString, _
+    Optional ByVal rowNumber As Long = 2147483647) As PageRequest
 
     Dim result As PageRequest
 
@@ -109,6 +116,7 @@ Public Function KeyOf( _
     result.KeyId = rowId
     result.KeyText = rowText
     result.KeyText2 = rowText2
+    result.KeyNumber = rowNumber
 
     Set KeyOf = result
 

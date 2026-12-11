@@ -1,5 +1,6 @@
-SPAREPART INVENTORY SYSTEM - READY-TO-USE PACKAGE
-Database migration version 2 (add_inventory_movement_type)
+SKT STORA - SPAREPART INVENTORY AND RESOURCE MANAGEMENT
+READY-TO-USE PACKAGE
+Database migration version 3 (add_report_order_and_stock_count)
 
 Contents
   SIS.xlsm     the application (Excel). All code is inside.
@@ -58,7 +59,7 @@ are together in a shared folder that has a normal drive path (for
 example a network drive). Every user must be added in MD_USER.
 
 Database somewhere else (OneDrive / SharePoint): SETTINGS sheet,
-DATABASE table (from cell V8), one row per Windows user:
+DATABASE table (TableDatabasePath), one row per Windows user:
   USERNAME  the Windows login, or * for everybody else
   PATH DB   the .accdb file, or the folder that holds SIS.accdb
   CHECK     double-click: shows the file and whether it exists
@@ -72,8 +73,13 @@ SETTINGS sheet is opened; save the workbook afterwards.
 
 REPAIRING OR UPGRADING A DATABASE (migration folder)
 ----------------------------------------------------
-The SIS.accdb in this package is already at version 2, so a new
+The SIS.accdb in this package is already at version 3, so a new
 installation does not need this step.
+
+Version 3 adds the queries of REPORT ORDER (TANGGAL PENYELESAIAN,
+SELISIH HARI), STOCK COUNT and the sparepart search of REKAP
+INVENTORY. A database at version 2 must be upgraded before the new
+SIS.xlsm is used with it.
 
 Use it for an EXISTING database that was made with an older version,
 or one that is missing tables or queries. Follow migration\README.txt

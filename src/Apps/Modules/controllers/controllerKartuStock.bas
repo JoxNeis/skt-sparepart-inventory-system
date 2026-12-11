@@ -147,7 +147,7 @@ Public Sub OnChange( _
     If managerSheet.IsHit(target, ws, PLANT_CELL) Then
         ShowLocation ws
     ElseIf managerPaging.IsViewCell(ws, GetLayout(), target) Then
-        If managerPaging.HasState(LAYOUT_KEY) Then Search ws
+        If managerPaging.HasState(LAYOUT_KEY) Then Search ws, False
     End If
 
     Exit Sub
@@ -165,8 +165,10 @@ End Sub
 ' =========================================================
 
 ' CARI: remember plant, sparepart and period, load page 1.
+' announce: popup with the result.
 Public Sub Search( _
-    ByVal ws As Worksheet)
+    ByVal ws As Worksheet, _
+    Optional ByVal announce As Boolean = True)
 
     On Error GoTo ErrorHandler
 
@@ -195,9 +197,9 @@ Public Sub Search( _
     mYear = CInt(yearNumber)
     mMonth = CInt(monthNumber)
 
-    LoadPage ws, managerPaging.FirstPageRequest(ws, GetLayout()), 1
-
     ShowLocation ws
+
+    LoadPage ws, managerPaging.FirstPageRequest(ws, GetLayout()), 1, announce
 
     Exit Sub
 
@@ -258,7 +260,8 @@ End Sub
 Private Sub LoadPage( _
     ByVal ws As Worksheet, _
     ByVal request As PageRequest, _
-    ByVal pageNumber As Long)
+    ByVal pageNumber As Long, _
+    Optional ByVal announce As Boolean = False)
 
     On Error GoTo ErrorHandler
 
@@ -340,6 +343,16 @@ Private Sub LoadPage( _
 
     managerForm.EndBusy state
 
+    If announce Then
+        If entries.Count = 0 Then
+            managerForm.ShowInfo "Kartu stok " & mSparepart.DisplayName & " berhasil dimuat." & _
+                vbCrLf & "Tidak ada transaksi pada periode ini (hanya saldo awal).", "Berhasil"
+        Else
+            managerForm.ShowSuccess "Kartu stok " & mSparepart.DisplayName & " berhasil dimuat." & _
+                vbCrLf & totalRows & " transaksi ditemukan."
+        End If
+    End If
+
     Exit Sub
 
 ErrorHandler:
@@ -401,8 +414,7 @@ Private Sub ShowLocation( _
     eventsWereOn = Application.EnableEvents
     Application.EnableEvents = False
 
-    ws.Range(LOCATION_CELL).value = _
-        managerList.PlantType(managerForm.GetCellText(ws, PLANT_CELL))
+    ws.Range(LOCATION_CELL).value = "WAREHOUSE MAINTENANCE"
 
     Application.EnableEvents = eventsWereOn
 

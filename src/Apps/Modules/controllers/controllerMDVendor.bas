@@ -131,7 +131,7 @@ Public Sub Save( _
 
     managerForm.EndBusy state
 
-    managerForm.ShowInfo "Vendor " & vendorItem.Name & " tersimpan."
+    managerForm.ShowSuccess "Vendor " & vendorItem.Name & " berhasil disimpan."
 
     Exit Sub
 
@@ -143,10 +143,13 @@ ErrorHandler:
 End Sub
 
 
+' BATAL: empty the form (and leave edit mode).
 Public Sub ClearForm( _
     ByVal ws As Worksheet)
 
     ClearFormCells ws
+
+    managerForm.ShowInfo "Form vendor dikosongkan.", "Dibatalkan"
 
 End Sub
 
@@ -165,7 +168,10 @@ Public Sub Refresh( _
     count = RefreshTable(ws)
     managerForm.EndBusy state
 
-    If showResult Then Application.StatusBar = count & " vendor dimuat."
+    If showResult Then
+        managerForm.ShowSuccess "Data vendor berhasil dimuat ulang." & vbCrLf & _
+            count & " vendor ditemukan."
+    End If
 
     Exit Sub
 
@@ -241,6 +247,9 @@ Private Sub LoadForEdit( _
 
     managerSheet.SelectCell ws.Range(NAME_CELL)
 
+    managerForm.ShowInfo "Data dimuat ke form." & vbCrLf & _
+        "Ubah datanya lalu klik SIMPAN, atau klik BATAL.", "Mode Edit"
+
 End Sub
 
 
@@ -272,7 +281,7 @@ Private Sub ArchiveRow( _
 
     managerForm.EndBusy state
 
-    Application.StatusBar = "Vendor " & vendorName & " dihapus."
+    managerForm.ShowSuccess "Vendor " & vendorName & " berhasil dihapus."
 
     Exit Sub
 

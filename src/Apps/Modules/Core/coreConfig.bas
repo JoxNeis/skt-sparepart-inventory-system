@@ -43,6 +43,7 @@ Public Const LEGACY_DATABASE_PATH_CELL As String = "L10"
 
 Public Function currentUser() As String
     currentUser = Environ$("USERNAME")
+    '& "2"
 End Function
 
 Public Function currentExcelPath() As String
@@ -192,7 +193,7 @@ End Function
 
 
 Public Function ApplicationName() As String
-    ApplicationName = "Sparepart Inventory System"
+    ApplicationName = "SKT STORA"
 End Function
 
 

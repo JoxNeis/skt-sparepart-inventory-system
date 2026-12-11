@@ -1,11 +1,11 @@
 SPAREPART INVENTORY SYSTEM - DATABASE MIGRATION
-Version 2 - add_inventory_movement_type
-Generated 2026-11-30 10:40
+Version 3 - add_report_order_and_stock_count
+Generated 2026-12-11 20:50
 
 Files
   migrationInit.bas     starts the migration (RunMigration)
   migrationTables.bas   creates the tables (16 files)
-  migrationQueries.bas  creates the saved queries (66 files)
+  migrationQueries.bas  creates the saved queries (68 files)
 
 This folder holds the whole database structure. It works on an empty
 .accdb and on a database that has an older migration version.

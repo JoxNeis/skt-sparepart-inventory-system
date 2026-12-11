@@ -155,7 +155,7 @@ Public Sub Save( _
 
     managerForm.EndBusy state
 
-    managerForm.ShowInfo "User " & userItem.Username & " (" & userItem.FullName & ") tersimpan."
+    managerForm.ShowSuccess "User " & userItem.Username & " (" & userItem.FullName & ") berhasil disimpan."
 
     Exit Sub
 
@@ -167,10 +167,13 @@ ErrorHandler:
 End Sub
 
 
+' BATAL: empty the form (and leave edit mode).
 Public Sub ClearForm( _
     ByVal ws As Worksheet)
 
     ClearFormCells ws
+
+    managerForm.ShowInfo "Form user dikosongkan.", "Dibatalkan"
 
 End Sub
 
@@ -189,7 +192,10 @@ Public Sub Refresh( _
     count = RefreshTable(ws)
     managerForm.EndBusy state
 
-    If showResult Then Application.StatusBar = count & " user dimuat."
+    If showResult Then
+        managerForm.ShowSuccess "Data user berhasil dimuat ulang." & vbCrLf & _
+            count & " user ditemukan."
+    End If
 
     Exit Sub
 
@@ -271,6 +277,9 @@ Private Sub LoadForEdit( _
 
     managerSheet.SelectCell ws.Range(FIRST_NAME_CELL)
 
+    managerForm.ShowInfo "Data dimuat ke form." & vbCrLf & _
+        "Ubah datanya lalu klik SIMPAN, atau klik BATAL.", "Mode Edit"
+
 End Sub
 
 
@@ -302,7 +311,7 @@ Private Sub ArchiveRow( _
 
     managerForm.EndBusy state
 
-    Application.StatusBar = "User " & username & " dihapus."
+    managerForm.ShowSuccess "User " & username & " berhasil dihapus."
 
     Exit Sub
 

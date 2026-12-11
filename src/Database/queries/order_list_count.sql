@@ -32,7 +32,7 @@ WHERE
 					l.sparepart_unit_of_measurement,
 					l.vendor_display,
 					l.order_date_text,
-					l.estimated_arrival_text,
+					l.completion_date_text,
 					l.status,
 					l.remarks,
 					l.person_in_charge,

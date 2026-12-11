@@ -15,8 +15,9 @@ Option Explicit
 '     PO ID    : type a new value -> saved directly (no approval)
 '     EDIT     : row becomes editable -> AJUKAN = update proposal
 '     HAPUS    : delete proposal (quantity 0), needs approval
-'     ESTIMASI KEDATANGAN = order date + lead time of the
-'                           sparepart (REKAP INVENTORY)
+'     TANGGAL PENYELESAIAN = date of the receive that made
+'                            the order DATANG SEMUA (blank
+'                            while the order is open)
 ' =========================================================
 
 Private Const MODULE_NAME As String = "controllerRekapOrder"
@@ -36,7 +37,7 @@ Private Const COL_QUANTITY As String = "JUMLAH ORDER"
 Private Const COL_UNIT As String = "SATUAN"
 Private Const COL_VENDOR As String = "VENDOR"
 Private Const COL_DATE As String = "TANGGAL ORDER"
-Private Const COL_ESTIMATE As String = "ESTIMASI KEDATANGAN"
+Private Const COL_COMPLETION As String = "TANGGAL PENYELESAIAN"
 Private Const COL_STATUS As String = "STATUS KEDATANGAN"
 Private Const COL_REMARKS As String = "REMARKS"
 Private Const COL_PIC As String = "PIC"
@@ -142,6 +143,7 @@ Public Sub OnDoubleClick( _
             ProposeDelete ws, rowIndex
         ElseIf labelText = managerSheet.LABEL_CANCEL Then
             RenderPage ws
+            managerForm.ShowInfo "Perubahan pada baris ini dibatalkan.", "Dibatalkan"
         End If
 
     End If
@@ -162,7 +164,7 @@ Public Sub OnChange( _
     Set layout = GetLayout()
 
     If managerPaging.IsViewCell(ws, layout, target) Then
-        If managerPaging.HasState(LAYOUT_KEY) Then Search ws
+        If managerPaging.HasState(LAYOUT_KEY) Then Search ws, False
         Exit Sub
     End If
 
@@ -195,9 +197,10 @@ End Sub
 ' =========================================================
 
 ' CARI: remember the criteria and load page 1 (count + rows,
-' paged by the query).
+' paged by the query). announce: popup with the result.
 Public Sub Search( _
-    ByVal ws As Worksheet)
+    ByVal ws As Worksheet, _
+    Optional ByVal announce As Boolean = True)
 
     On Error GoTo ErrorHandler
 
@@ -208,7 +211,7 @@ Public Sub Search( _
 
     managerPaging.ReadCriteria ws, layout, mPlantName, mFromDate, mToDate
 
-    LoadPage ws, managerPaging.FirstPageRequest(ws, layout, FilterHeaders()), 1
+    LoadPage ws, managerPaging.FirstPageRequest(ws, layout, FilterHeaders()), 1, announce
 
     Exit Sub
 
@@ -236,7 +239,8 @@ End Sub
 Private Sub LoadPage( _
     ByVal ws As Worksheet, _
     ByVal request As PageRequest, _
-    ByVal pageNumber As Long)
+    ByVal pageNumber As Long, _
+    Optional ByVal announce As Boolean = False)
 
     On Error GoTo ErrorHandler
 
@@ -274,7 +278,7 @@ Private Sub LoadPage( _
             data(r, 5) = orderItem.UnitOfMeasurement
             If orderItem.HasVendor Then data(r, 6) = orderItem.Vendor.DisplayName
             data(r, 7) = orderItem.OrderDate
-            If orderItem.EstimatedArrival <> 0 Then data(r, 8) = orderItem.EstimatedArrival
+            If orderItem.CompletionDate <> 0 Then data(r, 8) = orderItem.CompletionDate
             data(r, 9) = orderItem.Status
             data(r, 10) = orderItem.Remarks
             data(r, 11) = orderItem.PersonInCharge
@@ -297,7 +301,9 @@ Private Sub LoadPage( _
 
     managerForm.EndBusy state
 
-    If totalRows = 0 Then
+    If announce Then
+        managerForm.ShowSearchResult totalRows, "Tidak ada order pada periode ini."
+    ElseIf totalRows = 0 Then
         Application.StatusBar = "Tidak ada order pada periode ini."
     End If
 
@@ -347,7 +353,7 @@ Public Sub SavePoNumber( _
 
     managerForm.EndBusy state
 
-    Application.StatusBar = "PO ID order " & orderItem.UUID & " tersimpan."
+    managerForm.ShowSuccess "PO ID order " & orderItem.UUID & " berhasil disimpan."
 
     Exit Sub
 
@@ -495,7 +501,7 @@ End Function
 Private Function FilterHeaders() As Variant
 
     FilterHeaders = Array(COL_UUID, COL_PO, COL_SPAREPART, COL_QUANTITY, COL_UNIT, _
-        COL_VENDOR, COL_DATE, COL_ESTIMATE, COL_STATUS, COL_REMARKS, COL_PIC)
+        COL_VENDOR, COL_DATE, COL_COMPLETION, COL_STATUS, COL_REMARKS, COL_PIC)
 
 End Function
 

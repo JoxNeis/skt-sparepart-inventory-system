@@ -46,7 +46,8 @@ SELECT
 	s.id AS sparepart_id,
 	s.code AS sparepart_code,
 	s.[name] AS sparepart_name,
-	s.unit_of_measurement AS sparepart_unit_of_measurement
+	s.unit_of_measurement AS sparepart_unit_of_measurement,
+	s.alias AS sparepart_alias
 FROM
 	((manufacturing_plant_stocks AS ps
 		INNER JOIN spareparts AS s

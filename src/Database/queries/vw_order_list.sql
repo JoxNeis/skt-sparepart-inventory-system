@@ -6,8 +6,12 @@
 --           in one text) for the list filters.
 --           estimated_arrival = order_date + lead_time_days of the
 --           plant stock row (Null when the lead time is 0).
+--           completion_date = when the order became DATANG SEMUA
+--           (Null while open). day_difference = days from order_date
+--           to completion_date, or to today while the order is open.
 -- Used by : order_list, order_list_count, order_list_pending,
---           order_list_pending_count
+--           order_list_pending_count, order_report_list,
+--           order_report_list_count
 -- =====================================================================
 SELECT
 	o.id AS id,
@@ -29,6 +33,12 @@ SELECT
 		DateAdd('d', ps.lead_time_days, o.order_date),
 		Null
 	) AS estimated_arrival,
+	o.completion_date AS completion_date,
+	DateDiff(
+		'd',
+		o.order_date,
+		IIf(o.completion_date IS NULL, Date(), o.completion_date)
+	) AS day_difference,
 	s.id AS sparepart_id,
 	s.code AS sparepart_code,
 	s.[name] AS sparepart_name,
@@ -48,6 +58,14 @@ SELECT
 		Format(DateAdd('d', ps.lead_time_days, o.order_date), 'dd-mmm-yyyy'),
 		Null
 	) AS estimated_arrival_text,
+	Format(o.completion_date, 'dd-mmm-yyyy') AS completion_date_text,
+	CStr(
+		DateDiff(
+			'd',
+			o.order_date,
+			IIf(o.completion_date IS NULL, Date(), o.completion_date)
+		)
+	) AS day_difference_text,
 	o.uuid & '|' & o.po_number & '|' & s.code & ' - ' & s.[name]
 		& '|' & v.code & ' - ' & v.[name] & '|' & o.status
 		& '|' & o.remarks & '|' & o.person_in_charge AS search_text

@@ -194,6 +194,69 @@ ErrorHandler:
 End Function
 
 
+' Orders of the period with their completion date and day
+' difference, largest day difference first (REPORT ORDER).
+Public Function ListOrderReport( _
+    ByVal plantName As String, _
+    ByVal fromDate As Date, _
+    ByVal toDate As Date, _
+    Optional ByVal page As PageRequest = Nothing) As Collection
+
+    On Error GoTo ErrorHandler
+
+    Dim conn As ADODB.connection
+    Dim errInfo As ErrorInfo
+
+    RequireDateRange fromDate, toDate, MODULE_NAME & ".ListOrderReport"
+
+    Set conn = managerDatabase.GetConnection()
+
+    Set ListOrderReport = daoOrder.ListOrderReport( _
+        conn, serviceManufacturingPlant.FindPlant(conn, plantName), _
+        fromDate, toDate, page)
+
+    Exit Function
+
+ErrorHandler:
+    errInfo = managerError.CaptureError()
+
+    managerError.Rethrow errInfo, _
+        MODULE_NAME & ".ListOrderReport", _
+        "Gagal mengambil data report order."
+
+End Function
+
+
+' Number of rows ListOrderReport gives over all pages.
+Public Function CountOrderReport( _
+    ByVal plantName As String, _
+    ByVal fromDate As Date, _
+    ByVal toDate As Date, _
+    Optional ByVal page As PageRequest = Nothing) As Long
+
+    On Error GoTo ErrorHandler
+
+    Dim conn As ADODB.connection
+    Dim errInfo As ErrorInfo
+
+    Set conn = managerDatabase.GetConnection()
+
+    CountOrderReport = daoOrder.CountOrderReport( _
+        conn, serviceManufacturingPlant.FindPlant(conn, plantName), _
+        fromDate, toDate, page)
+
+    Exit Function
+
+ErrorHandler:
+    errInfo = managerError.CaptureError()
+
+    managerError.Rethrow errInfo, _
+        MODULE_NAME & ".CountOrderReport", _
+        "Gagal menghitung data report order."
+
+End Function
+
+
 
 ' Active orders with a remaining quantity, keyed by document
 ' number.

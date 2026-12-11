@@ -212,7 +212,9 @@ Private Function LocationCells() As Variant
         Array(managerSheet.SHEET_INPUT_REQUEST, "K5"), _
         Array(managerSheet.SHEET_REKAP_REQUEST, "K5"), _
         Array(managerSheet.SHEET_KARTU_STOCK, "K5"), _
-        Array(managerSheet.SHEET_REKAP_INVENTORY, "K5"))
+        Array(managerSheet.SHEET_REKAP_INVENTORY, "K5"), _
+        Array(managerSheet.SHEET_STOCK_COUNT, "K5"), _
+        Array(managerSheet.SHEET_REPORT_ORDER, "K5"))
 
 End Function
 

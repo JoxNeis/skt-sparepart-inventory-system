@@ -159,6 +159,8 @@ Public Sub AddRow( _
 
     managerTable.SelectCell tbl, newRow, COL_SPAREPART
 
+    managerForm.ShowSuccess "Baris baru (baris ke-" & newRow & ") berhasil ditambahkan."
+
     Exit Sub
 
 ErrorHandler:
@@ -189,6 +191,11 @@ Public Sub ClearTable( _
     PrepareTable GetTable(ws)
 
     managerForm.EndBusy state
+
+    If askFirst Then
+        managerForm.ShowSuccess "Tabel order berhasil dibersihkan."
+    End If
+
     Exit Sub
 
 ErrorHandler:
@@ -219,6 +226,8 @@ Public Sub DeleteRow( _
     state = managerForm.BeginBusy()
     controllerShared.DeleteInputRow tbl, rowIndex, COL_DELETE, managerSheet.LABEL_DELETE
     managerForm.EndBusy state
+
+    managerForm.ShowSuccess "Baris ke-" & rowIndex & " berhasil dihapus."
 
     Exit Sub
 
@@ -381,12 +390,14 @@ Public Sub SendEmail( _
 
     If orders.Count > 0 Then
         OpenOrderEmail orders, managerForm.GetCellText(ws, PLANT_CELL)
+        ShowEmailOpened orders.Count
         Exit Sub
     End If
 
     If Not mLastSaved Is Nothing Then
         If mLastSaved.Count > 0 Then
             OpenOrderEmail mLastSaved, mLastSavedPlant
+            ShowEmailOpened mLastSaved.Count
             Exit Sub
         End If
     End If
@@ -434,6 +445,15 @@ Private Sub PrepareTable( _
     managerList.ApplyDropdown managerTable.GetColumnRange(tbl, COL_VENDOR), _
         managerList.LIST_VENDOR
     managerList.ApplyWholeNumberRule managerTable.GetColumnRange(tbl, COL_QUANTITY), 1
+
+End Sub
+
+
+Private Sub ShowEmailOpened( _
+    ByVal orderCount As Long)
+
+    managerForm.ShowSuccess "Draft email untuk " & orderCount & " order berhasil dibuat." & _
+        vbCrLf & "Periksa draft email lalu klik Send untuk mengirim."
 
 End Sub
 

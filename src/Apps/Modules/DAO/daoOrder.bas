@@ -105,6 +105,36 @@ Public Function CountPendingOrders( _
 End Function
 
 
+' order_report_list
+' Same orders as ListOrders with their completion date and
+' day difference, largest day difference first (REPORT
+' ORDER). page: filter and page (Nothing = every row).
+Public Function ListOrderReport( _
+    ByVal conn As ADODB.connection, _
+    ByVal plantItem As ManufacturingPlant, _
+    ByVal fromDate As Date, _
+    ByVal toDate As Date, _
+    Optional ByVal page As PageRequest = Nothing) As Collection
+
+    Set ListOrderReport = RunList(conn, "order_report_list", plantItem, fromDate, toDate, page, True)
+
+End Function
+
+
+' order_report_list_count
+' Number of rows ListOrderReport returns over all pages.
+Public Function CountOrderReport( _
+    ByVal conn As ADODB.connection, _
+    ByVal plantItem As ManufacturingPlant, _
+    ByVal fromDate As Date, _
+    ByVal toDate As Date, _
+    Optional ByVal page As PageRequest = Nothing) As Long
+
+    CountOrderReport = RunCount(conn, "order_report_list_count", plantItem, fromDate, toDate, page)
+
+End Function
+
+
 ' order_set_po_number
 Public Function SetPoNumber( _
     ByVal conn As ADODB.connection, _
@@ -133,7 +163,8 @@ Private Function RunList( _
     ByVal plantItem As ManufacturingPlant, _
     ByVal fromDate As Date, _
     ByVal toDate As Date, _
-    ByVal page As PageRequest) As Collection
+    ByVal page As PageRequest, _
+    Optional ByVal numberKey As Boolean = False) As Collection
 
     Dim cmd As ADODB.Command
     Dim rs As ADODB.recordset
@@ -146,7 +177,12 @@ Private Function RunList( _
 
     AddCriteria cmd, plantItem, fromDate, toDate
     managerDatabase.AddPageFilterParameters cmd, page
-    managerDatabase.AddPageDateKeyParameters cmd, page
+
+    If numberKey Then
+        managerDatabase.AddPageNumberKeyParameters cmd, page
+    Else
+        managerDatabase.AddPageDateKeyParameters cmd, page
+    End If
 
     Set rs = managerDatabase.ExecuteRecordset(cmd)
     managerDatabase.MoveToPageStart rs, page
@@ -206,7 +242,8 @@ Private Sub AddCriteria( _
 End Sub
 
 
-' Current row of order_list / order_list_pending -> Order
+' Current row of order_list / order_list_pending /
+' order_report_list -> Order
 ' with its ORDER header, sparepart and vendor.
 Private Function MapOrder( _
     ByVal rs As ADODB.recordset, _
@@ -260,6 +297,14 @@ Private Function MapOrder( _
         .RemainingQuantity = managerDatabase.FieldLong(rs, "remaining_quantity")
         .Status = managerDatabase.FieldText(rs, "status")
         .EstimatedArrival = managerDatabase.FieldDate(rs, "estimated_arrival")
+
+        If managerDatabase.HasField(rs, "completion_date") Then
+            .CompletionDate = managerDatabase.FieldDate(rs, "completion_date")
+        End If
+
+        If managerDatabase.HasField(rs, "day_difference") Then
+            .DayDifference = managerDatabase.FieldLong(rs, "day_difference")
+        End If
     End With
 
     Set MapOrder = orderItem

@@ -508,6 +508,19 @@ Public Sub AddPageDateKeyParameters( _
 End Sub
 
 
+' p_direction, p_key_number, p_key_id (lists sorted by a
+' number, largest first).
+Public Sub AddPageNumberKeyParameters( _
+    ByVal cmd As ADODB.Command, _
+    ByVal page As PageRequest)
+
+    AddTextParameter cmd, "p_direction", page.Direction, 4
+    AddLongParameter cmd, "p_key_number", page.KeyNumber
+    AddLongParameter cmd, "p_key_id", page.KeyId
+
+End Sub
+
+
 ' Put the recordset on the first row of the page: the first
 ' row for NEXT, the first of the last PageSize rows for PREV
 ' (the query returns every row before the key, ascending).

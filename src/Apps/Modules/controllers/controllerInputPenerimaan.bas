@@ -210,7 +210,7 @@ Public Sub Search( _
     Set mOrders = CreateObject("Scripting.Dictionary")
     Set mTyped = CreateObject("Scripting.Dictionary")
 
-    LoadPage ws, managerPaging.FirstPageRequest(ws, layout, FilterHeaders(), FilterIndexes()), 1
+    LoadPage ws, managerPaging.FirstPageRequest(ws, layout, FilterHeaders(), FilterIndexes()), 1, True
 
     Exit Sub
 
@@ -238,7 +238,8 @@ End Sub
 Private Sub LoadPage( _
     ByVal ws As Worksheet, _
     ByVal request As PageRequest, _
-    ByVal pageNumber As Long)
+    ByVal pageNumber As Long, _
+    Optional ByVal announce As Boolean = False)
 
     On Error GoTo ErrorHandler
 
@@ -295,7 +296,10 @@ Private Sub LoadPage( _
 
     managerForm.EndBusy state
 
-    If totalRows = 0 Then
+    If announce Then
+        managerForm.ShowSearchResult totalRows, _
+            "Tidak ada order yang menunggu penerimaan pada periode ini."
+    ElseIf totalRows = 0 Then
         Application.StatusBar = "Tidak ada order yang menunggu penerimaan pada periode ini."
     End If
 

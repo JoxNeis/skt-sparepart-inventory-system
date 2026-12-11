@@ -101,8 +101,12 @@ Public Sub SearchSparepart( _
     managerForm.EndBusy state
 
     If results.Count > 1 Then
-        Application.StatusBar = results.Count & _
-            " sparepart cocok; yang pertama ditampilkan. Perjelas pencarian untuk hasil lain."
+        managerForm.ShowInfo results.Count & _
+            " sparepart cocok; yang pertama ditampilkan (" & sparepartItem.DisplayName & ")." & _
+            vbCrLf & "Perjelas pencarian untuk hasil lain.", "Sparepart Ditemukan"
+    Else
+        managerForm.ShowSuccess "Sparepart ditemukan: " & sparepartItem.DisplayName & ".", _
+            "Sparepart Ditemukan"
     End If
 
     Exit Sub
@@ -301,9 +305,10 @@ Public Sub EnterEditMode( _
 
     managerTable.SelectCell tbl, rowIndex, firstEditableColumn
 
-    Application.StatusBar = "Ubah sel kuning pada baris ini, lalu double-click " & _
+    managerForm.ShowInfo "Baris ini sekarang bisa diubah." & vbCrLf & vbCrLf & _
+        "Ubah sel kuning pada baris ini, lalu double-click " & _
         managerSheet.LABEL_SUBMIT & " untuk mengajukan update (atau " & _
-        managerSheet.LABEL_CANCEL & " untuk membatalkan)."
+        managerSheet.LABEL_CANCEL & " untuk membatalkan).", "Mode Edit"
 
 End Sub
 

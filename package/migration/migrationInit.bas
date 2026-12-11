@@ -1,7 +1,7 @@
 Attribute VB_Name = "migrationInit"
 '======================================================================
 ' Module : migrationInit   (the initiator)
-' Version: 2 - add_inventory_movement_type
+' Version: 3 - add_report_order_and_stock_count
 ' Purpose: Entry point of the database migration. Open the Immediate
 '          window (Ctrl+G) and type:   RunMigration
 '
@@ -28,8 +28,8 @@ Attribute VB_Name = "migrationInit"
 Option Compare Database
 Option Explicit
 
-Public Const MIGRATION_VERSION As Long = 2
-Public Const MIGRATION_NAME As String = "add_inventory_movement_type"
+Public Const MIGRATION_VERSION As Long = 3
+Public Const MIGRATION_NAME As String = "add_report_order_and_stock_count"
 
 Private Const adCmdText As Long = 1
 Private Const adExecuteNoRecords As Long = 128

@@ -175,6 +175,35 @@ Public Sub ShowInfo( _
 End Sub
 
 
+' Popup after an action button finished without error.
+Public Sub ShowSuccess( _
+    ByVal message As String, _
+    Optional ByVal title As String = "Berhasil")
+
+    MsgBox _
+        Prompt:=message, _
+        Buttons:=vbInformation + vbOKOnly, _
+        title:=DefaultTitle(title)
+
+End Sub
+
+
+' Popup after CARI / REFRESH: how many rows were found, or
+' emptyMessage when nothing was found.
+Public Sub ShowSearchResult( _
+    ByVal totalRows As Long, _
+    Optional ByVal emptyMessage As String = "Data tidak ditemukan.")
+
+    If totalRows = 0 Then
+        ShowWarning emptyMessage, "Data Tidak Ditemukan"
+    Else
+        ShowInfo "Data berhasil dimuat." & vbCrLf & _
+            CStr(totalRows) & " baris data ditemukan.", "Berhasil"
+    End If
+
+End Sub
+
+
 Public Sub ShowWarning( _
     ByVal message As String, _
     Optional ByVal title As String = vbNullString)

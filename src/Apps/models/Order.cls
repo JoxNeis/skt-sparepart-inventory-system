@@ -47,6 +47,8 @@ Private mReceivedQuantityTotal As Long
 Private mRemainingQuantity As Long
 Private mStatus As String
 Private mEstimatedArrival As Date
+Private mCompletionDate As Date
+Private mDayDifference As Long
 
 
 ' =========================================================
@@ -373,6 +375,34 @@ End Property
 
 Public Property Let EstimatedArrival(ByVal value As Date)
     mEstimatedArrival = value
+End Property
+
+
+' =========================================================
+' COMPLETION DATE                       [vw_order_list]
+' Date of the last receive that made the order DATANG SEMUA;
+' 0 = not complete yet.
+' =========================================================
+Public Property Get CompletionDate() As Date
+    CompletionDate = mCompletionDate
+End Property
+
+Public Property Let CompletionDate(ByVal value As Date)
+    mCompletionDate = value
+End Property
+
+
+' =========================================================
+' DAY DIFFERENCE                        [vw_order_list]
+' Days from the order date to the completion date, or to
+' today while the order is not complete (SELISIH HARI).
+' =========================================================
+Public Property Get DayDifference() As Long
+    DayDifference = mDayDifference
+End Property
+
+Public Property Let DayDifference(ByVal value As Long)
+    mDayDifference = value
 End Property
 
 

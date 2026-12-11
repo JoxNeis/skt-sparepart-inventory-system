@@ -6,6 +6,8 @@
 --             BELUM DATANG    nothing received yet
 --             DATANG SEBAGIAN received, OK quantity < ordered
 --             DATANG SEMUA    OK quantity >= ordered
+--           completion_date = date of the last receive of an order
+--           that is DATANG SEMUA (Null while it is not complete).
 -- =====================================================================
 SELECT
 	o.id AS id,
@@ -36,7 +38,13 @@ SELECT
 			'DATANG SEMUA',
 			'DATANG SEBAGIAN'
 		)
-	) AS status
+	) AS status,
+	IIf(
+		rt.received_quantity_total > 0
+			AND rt.ok_quantity_total >= o.quantity,
+		rt.last_receive_date,
+		Null
+	) AS completion_date
 FROM
 	(orders AS o
 		INNER JOIN vw_transaction_active AS t

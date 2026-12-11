@@ -90,7 +90,7 @@ Public Sub OnDoubleClick( _
         Exit Sub
     ElseIf managerSheet.IsHit(target, ws, BUTTON_REFRESH) Then
         cancel = True
-        Refresh ws
+        Refresh ws, True
         Exit Sub
     End If
 
@@ -158,7 +158,7 @@ Public Sub Save( _
 
     managerForm.EndBusy state
 
-    managerForm.ShowInfo "Pos mobile " & item.Name & " tersimpan."
+    managerForm.ShowSuccess "Pos mobile " & item.Name & " berhasil disimpan."
 
     Exit Sub
 
@@ -170,25 +170,35 @@ ErrorHandler:
 End Sub
 
 
+' BATAL: empty the form (and leave edit mode).
 Public Sub ClearForm( _
     ByVal ws As Worksheet)
 
     ClearFormCells ws
 
+    managerForm.ShowInfo "Form pos mobile dikosongkan.", "Dibatalkan"
+
 End Sub
 
 
 Public Sub Refresh( _
-    ByVal ws As Worksheet)
+    ByVal ws As Worksheet, _
+    Optional ByVal showResult As Boolean = False)
 
     On Error GoTo ErrorHandler
 
     Dim state As FormState
     Dim errInfo As ErrorInfo
+    Dim count As Long
 
     state = managerForm.BeginBusy("Memuat data pos mobile...")
-    RefreshTable ws
+    count = RefreshTable(ws)
     managerForm.EndBusy state
+
+    If showResult Then
+        managerForm.ShowSuccess "Data pos mobile " & managerForm.GetCellText(ws, PLANT_CELL) & _
+            " berhasil dimuat ulang." & vbCrLf & count & " pos mobile ditemukan."
+    End If
 
     Exit Sub
 
@@ -241,9 +251,9 @@ End Sub
 
 
 ' Fill the table with the plant in K6 (no error handling:
-' the caller decides).
-Public Sub RefreshTable( _
-    ByVal ws As Worksheet)
+' the caller decides). Returns the number of pos mobile.
+Public Function RefreshTable( _
+    ByVal ws As Worksheet) As Long
 
     Dim items As Collection
     Dim item As MobileMaintenance
@@ -259,7 +269,7 @@ Public Sub RefreshTable( _
         managerTable.SetRowCount tbl, 0
         managerList.WriteMobilePosts Nothing
         mLoadedPlant = vbNullString
-        Exit Sub
+        Exit Function
     End If
 
     Set items = serviceMobileMaintenance.ListByPlant(plantName)
@@ -270,7 +280,7 @@ Public Sub RefreshTable( _
 
     If items.Count = 0 Then
         managerTable.SetRowCount tbl, 0
-        Exit Sub
+        Exit Function
     End If
 
     ReDim data(1 To items.Count, 1 To 5)
@@ -288,7 +298,9 @@ Public Sub RefreshTable( _
         Array("0", managerSheet.TEXT_FORMAT, managerSheet.TEXT_FORMAT, _
               managerSheet.TEXT_FORMAT, managerSheet.TEXT_FORMAT)
 
-End Sub
+    RefreshTable = items.Count
+
+End Function
 
 
 ' =========================================================
@@ -313,6 +325,9 @@ Private Sub LoadForEdit( _
     ShowHeader ws
 
     managerSheet.SelectCell ws.Range(NAME_CELL)
+
+    managerForm.ShowInfo "Data dimuat ke form." & vbCrLf & _
+        "Ubah datanya lalu klik SIMPAN, atau klik BATAL.", "Mode Edit"
 
 End Sub
 
@@ -345,7 +360,7 @@ Private Sub ArchiveRow( _
 
     managerForm.EndBusy state
 
-    Application.StatusBar = "Pos mobile " & itemName & " dihapus."
+    managerForm.ShowSuccess "Pos mobile " & itemName & " berhasil dihapus."
 
     Exit Sub
 

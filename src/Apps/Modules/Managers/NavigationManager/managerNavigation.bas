@@ -21,7 +21,7 @@ Private Const MODULE_NAME As String = "managerNavigation"
 Private Const SIDEBAR_FIRST_COLUMN As Long = 2     ' B
 Private Const SIDEBAR_LAST_COLUMN As Long = 6      ' F
 Private Const SIDEBAR_FIRST_ROW As Long = 5
-Private Const SIDEBAR_LAST_ROW As Long = 32
+Private Const SIDEBAR_LAST_ROW As Long = 36
 
 
 ' Returns True (and sets cancel) when target is a sidebar
@@ -128,12 +128,14 @@ Private Function FallbackSheetName( _
         Case 17:     FallbackSheetName = managerSheet.SHEET_INPUT_REQUEST
         Case 20, 21: FallbackSheetName = managerSheet.SHEET_REKAP_INVENTORY
         Case 22:     FallbackSheetName = managerSheet.SHEET_KARTU_STOCK
-        Case 25:     FallbackSheetName = managerSheet.SHEET_MD_SPAREPART
-        Case 26:     FallbackSheetName = managerSheet.SHEET_MD_POS_MOBILE
-        Case 27:     FallbackSheetName = managerSheet.SHEET_MD_VENDOR
-        Case 28:     FallbackSheetName = managerSheet.SHEET_MD_USER
-        Case 30:     FallbackSheetName = managerSheet.SHEET_REQUEST_UPDATE
-        Case 32:     FallbackSheetName = managerSheet.SHEET_SETTINGS
+        Case 23:     FallbackSheetName = managerSheet.SHEET_STOCK_COUNT
+        Case 26:     FallbackSheetName = managerSheet.SHEET_MD_SPAREPART
+        Case 27:     FallbackSheetName = managerSheet.SHEET_MD_POS_MOBILE
+        Case 28:     FallbackSheetName = managerSheet.SHEET_MD_VENDOR
+        Case 29:     FallbackSheetName = managerSheet.SHEET_MD_USER
+        Case 31, 32: FallbackSheetName = managerSheet.SHEET_REPORT_ORDER
+        Case 34:     FallbackSheetName = managerSheet.SHEET_REQUEST_UPDATE
+        Case 36:     FallbackSheetName = managerSheet.SHEET_SETTINGS
         Case Else:   FallbackSheetName = vbNullString
     End Select
 

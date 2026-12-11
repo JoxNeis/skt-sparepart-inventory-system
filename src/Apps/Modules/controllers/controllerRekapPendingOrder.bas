@@ -15,6 +15,8 @@ Option Explicit
 '     SIMPAN PO ID : double-click saves the PO ID of the row
 '     JUMLAH SUDAH DATANG = OK quantity received so far
 '     JUMLAH BELUM DATANG = ordered - OK
+'     ESTIMASI KEDATANGAN = order date + lead time of the
+'                           sparepart (REKAP INVENTORY)
 ' =========================================================
 
 Private Const MODULE_NAME As String = "controllerRekapPendingOrder"
@@ -31,6 +33,7 @@ Private Const COL_UUID As String = "UUID"
 Private Const COL_PO As String = "PO ID"
 Private Const COL_SPAREPART As String = "NAMA SPAREPART"
 Private Const COL_DATE As String = "TANGGAL ORDER"
+Private Const COL_ESTIMATE As String = "ESTIMASI KEDATANGAN"
 Private Const COL_QUANTITY As String = "JUMLAH ORDER"
 Private Const COL_RECEIVED As String = "JUMLAH SUDAH DATANG"
 Private Const COL_REMAINING As String = "JUMLAH BELUM DATANG"
@@ -129,7 +132,7 @@ Public Sub OnChange( _
     Set layout = GetLayout()
 
     If managerPaging.IsViewCell(ws, layout, target) Then
-        If managerPaging.HasState(LAYOUT_KEY) Then Search ws
+        If managerPaging.HasState(LAYOUT_KEY) Then Search ws, False
         Exit Sub
     End If
 
@@ -155,9 +158,10 @@ End Sub
 ' =========================================================
 
 ' CARI: remember the criteria and load page 1 (count + rows,
-' paged by the query).
+' paged by the query). announce: popup with the result.
 Public Sub Search( _
-    ByVal ws As Worksheet)
+    ByVal ws As Worksheet, _
+    Optional ByVal announce As Boolean = True)
 
     On Error GoTo ErrorHandler
 
@@ -168,7 +172,7 @@ Public Sub Search( _
 
     managerPaging.ReadCriteria ws, layout, mPlantName, mFromDate, mToDate
 
-    LoadPage ws, managerPaging.FirstPageRequest(ws, layout, FilterHeaders(), FilterIndexes()), 1
+    LoadPage ws, managerPaging.FirstPageRequest(ws, layout, FilterHeaders(), FilterIndexes()), 1, announce
 
     Exit Sub
 
@@ -196,7 +200,8 @@ End Sub
 Private Sub LoadPage( _
     ByVal ws As Worksheet, _
     ByVal request As PageRequest, _
-    ByVal pageNumber As Long)
+    ByVal pageNumber As Long, _
+    Optional ByVal announce As Boolean = False)
 
     On Error GoTo ErrorHandler
 
@@ -220,7 +225,7 @@ Private Sub LoadPage( _
 
     If items.Count > 0 Then
 
-        ReDim data(1 To items.Count, 1 To 12)
+        ReDim data(1 To items.Count, 1 To 13)
 
         For Each orderItem In items
 
@@ -231,14 +236,15 @@ Private Sub LoadPage( _
             data(r, 2) = orderItem.PoNumber
             data(r, 3) = orderItem.Sparepart.DisplayName
             data(r, 4) = orderItem.OrderDate
-            data(r, 5) = orderItem.Quantity
-            data(r, 6) = orderItem.OkQuantityTotal
-            data(r, 7) = orderItem.RemainingQuantity
-            data(r, 8) = orderItem.UnitOfMeasurement
-            If orderItem.HasVendor Then data(r, 9) = orderItem.Vendor.DisplayName
-            data(r, 10) = orderItem.Remarks
-            data(r, 11) = orderItem.PersonInCharge
-            data(r, 12) = managerSheet.LABEL_SAVE_PO
+            If orderItem.EstimatedArrival <> 0 Then data(r, 5) = orderItem.EstimatedArrival
+            data(r, 6) = orderItem.Quantity
+            data(r, 7) = orderItem.OkQuantityTotal
+            data(r, 8) = orderItem.RemainingQuantity
+            data(r, 9) = orderItem.UnitOfMeasurement
+            If orderItem.HasVendor Then data(r, 10) = orderItem.Vendor.DisplayName
+            data(r, 11) = orderItem.Remarks
+            data(r, 12) = orderItem.PersonInCharge
+            data(r, 13) = managerSheet.LABEL_SAVE_PO
 
             Set lastKey = keyHolder.KeyOf(orderItem.OrderDate, orderItem.Id)
             If r = 1 Then Set firstKey = lastKey
@@ -256,7 +262,9 @@ Private Sub LoadPage( _
 
     managerForm.EndBusy state
 
-    If totalRows = 0 Then
+    If announce Then
+        managerForm.ShowSearchResult totalRows, "Tidak ada pending order pada periode ini."
+    ElseIf totalRows = 0 Then
         Application.StatusBar = "Tidak ada pending order pada periode ini."
     End If
 
@@ -290,7 +298,7 @@ Public Sub SavePoNumber( _
     poNumber = managerTable.GetText(tbl, rowIndex, COL_PO)
 
     If poNumber = orderItem.PoNumber Then
-        Application.StatusBar = "PO ID tidak berubah."
+        managerForm.ShowWarning "PO ID tidak berubah. Ketik PO ID baru lalu klik SIMPAN PO ID."
         Exit Sub
     End If
 
@@ -311,7 +319,7 @@ Public Sub SavePoNumber( _
 
     managerForm.EndBusy state
 
-    Application.StatusBar = "PO ID order " & orderItem.UUID & " tersimpan."
+    managerForm.ShowSuccess "PO ID order " & orderItem.UUID & " berhasil disimpan."
 
     Exit Sub
 
@@ -341,8 +349,8 @@ End Function
 
 Private Function FilterHeaders() As Variant
 
-    FilterHeaders = Array(COL_UUID, COL_PO, COL_SPAREPART, COL_DATE, COL_QUANTITY, _
-        COL_RECEIVED, COL_REMAINING, COL_UNIT, COL_VENDOR, COL_REMARKS, COL_PIC)
+    FilterHeaders = Array(COL_UUID, COL_PO, COL_SPAREPART, COL_DATE, COL_ESTIMATE, _
+        COL_QUANTITY, COL_RECEIVED, COL_REMAINING, COL_UNIT, COL_VENDOR, COL_REMARKS, COL_PIC)
 
 End Function
 
@@ -350,7 +358,7 @@ End Function
 ' order_list_pending column number of each KOLOM choice.
 Private Function FilterIndexes() As Variant
 
-    FilterIndexes = Array(1, 2, 3, 7, 4, 12, 13, 5, 6, 10, 11)
+    FilterIndexes = Array(1, 2, 3, 7, 8, 4, 12, 13, 5, 6, 10, 11)
 
 End Function
 
@@ -359,9 +367,10 @@ Private Function ColumnFormats() As Variant
 
     ColumnFormats = Array( _
         managerSheet.TEXT_FORMAT, managerSheet.TEXT_FORMAT, managerSheet.TEXT_FORMAT, _
-        managerSheet.DATE_FORMAT, managerSheet.NUMBER_FORMAT, managerSheet.NUMBER_FORMAT, _
-        managerSheet.NUMBER_FORMAT, managerSheet.TEXT_FORMAT, managerSheet.TEXT_FORMAT, _
-        managerSheet.TEXT_FORMAT, managerSheet.TEXT_FORMAT, managerSheet.TEXT_FORMAT)
+        managerSheet.DATE_FORMAT, managerSheet.DATE_FORMAT, managerSheet.NUMBER_FORMAT, _
+        managerSheet.NUMBER_FORMAT, managerSheet.NUMBER_FORMAT, managerSheet.TEXT_FORMAT, _
+        managerSheet.TEXT_FORMAT, managerSheet.TEXT_FORMAT, managerSheet.TEXT_FORMAT, _
+        managerSheet.TEXT_FORMAT)
 
 End Function
 

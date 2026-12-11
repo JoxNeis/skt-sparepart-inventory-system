@@ -4,29 +4,31 @@ Option Explicit
 ' =========================================================
 ' CONTROLLER - REKAP INVENTORY (sheet REKAP_INVENTORY)
 '
+' The stock of today (stock per date: STOCK COUNT).
+'
 '   LOKASI   K5   dropdown (plant)
-'   TANGGAL  K6   double-click = date picker (formTanggal),
-'                 default today. The recap is shown as it
-'                 was at the end of that day; choosing a
-'                 date loads it again.
-'   REFRESH  Q8:R8   double-click
-'   DATA YANG DITAMPILKAN  R9 (rows per page)
-'   DATA PER TANGGAL       R10 (time of the last REFRESH): a
-'                 backdated document entered after this time
-'                 is not in the recap yet - REFRESH again.
-'   SEBELUMNYA L10, SELANJUTNYA N10, SEKARANG M10,
+'   REFRESH  R8:S8   double-click: every sparepart (the
+'                    search box is emptied)
+'   DATA YANG DITAMPILKAN  S9 (rows per page)
+'   DATA PER TANGGAL       S10 (time of the last load)
+'   SEBELUMNYA M10, SEKARANG N10, SELANJUTNYA O10,
 '   BARIS DATA I10, TOTAL HALAMAN J10
+'   NAMA SPAREPART J12 (merged J12:P12): dropdown of the
+'                    spareparts, typing any text is allowed
+'   CARI SPESIFIK R12:S12   double-click: only the spareparts
+'                    whose "code - name" or alias contains the
+'                    text of J12 (ignoring case)
 '
 '   TableRekapInventory: stock and reorder point per sparepart
-'     JUMLAH STOK    : stock card balance at the end of TANGGAL
-'     TIPE SPAREPART : FAST / SLOW / NON MOVING on TANGGAL, or
-'                      DATA BELUM CUKUP (see servicePlantStock);
-'                      added to the table when it is missing
+'     ALIAS          : alias of the sparepart
+'     JUMLAH STOK    : stock card balance today
+'     TIPE SPAREPART : FAST / SLOW / NON MOVING, or
+'                      DATA BELUM CUKUP (see servicePlantStock)
 '     AVERAGE DAILY USAGE, SD DEMAND, LEAD TIME : editable
 '     SIMPAN : double-click recalculates safety stock and
 '              reorder point of the row
-'   Planning columns (ROP ... LEAD TIME) are the current
-'   values, whatever TANGGAL is.
+'   ALIAS / TIPE SPAREPART are added to an older table that
+'   does not have them.
 '   JUMLAH STOK at or below the reorder point is shown in red.
 '   Paging is done by manufacturing_plant_stock_list_as_of /
 '   manufacturing_plant_stock_count (one page at a time).
@@ -41,13 +43,13 @@ Public Const StockNotLoaded As Long = 14401
 
 Private Const LAYOUT_KEY As String = "REKAP_INVENTORY"
 Private Const TABLE_NAME As String = "TableRekapInventory"
-Private Const DATE_CELL As String = "K6"
-Private Const DATE_LABEL_CELL As String = "I6"
-Private Const DATE_LABEL As String = "TANGGAL"
-Private Const AS_OF_CELL As String = "R10"
+Private Const AS_OF_CELL As String = "S10"
+Private Const SEARCH_CELL As String = "J12"
+Private Const SEARCH_BUTTON As String = "R12:S12"
 
 Private Const COL_NO As String = "NO"
 Private Const COL_SPAREPART As String = "NAMA SPAREPART"
+Private Const COL_ALIAS As String = "ALIAS"
 Private Const COL_STOCK As String = "JUMLAH STOK"
 Private Const COL_UNIT As String = "SATUAN"
 Private Const COL_TYPE As String = "TIPE SPAREPART"
@@ -58,22 +60,21 @@ Private Const COL_SD As String = "SD DEMAND"
 Private Const COL_LEAD As String = "LEAD TIME"
 Private Const COL_SAVE As String = "SIMPAN"
 
-Private Const IX_TYPE As Long = 5
-Private Const IX_ROP As Long = 6
-Private Const IX_SAFETY As Long = 7
-Private Const IX_USAGE As Long = 8
-Private Const IX_SD As Long = 9
-Private Const IX_LEAD As Long = 10
-Private Const IX_SAVE As Long = 11
-Private Const IX_SPAREPART_ID As Long = 12     ' hidden
-Private Const DATA_COLUMNS As Long = 12
+Private Const IX_TYPE As Long = 6
+Private Const IX_ROP As Long = 7
+Private Const IX_SAFETY As Long = 8
+Private Const IX_USAGE As Long = 9
+Private Const IX_SD As Long = 10
+Private Const IX_LEAD As Long = 11
+Private Const IX_SAVE As Long = 12
+Private Const IX_SPAREPART_ID As Long = 13     ' hidden
+Private Const DATA_COLUMNS As Long = 13
 
 Private Const RULE_EDITABLE As String = "SIS_INVENTORY_EDITABLE"
 Private Const RULE_URGENT As String = "SIS_INVENTORY_URGENT"
 Private Const RULE_TYPE As String = "SIS_INVENTORY_TYPE"
 
 Private mPlantName As String
-Private mAsOfDate As Date
 
 
 ' =========================================================
@@ -91,8 +92,8 @@ Public Sub OnActivate( _
     state = managerForm.BeginBusy()
 
     managerPaging.PrepareSheet ws, GetLayout()
-    PrepareDateCell ws
-    EnsureTypeColumn ws
+    PrepareSearchCell ws
+    EnsureColumns ws
     PrepareTable ws
 
     managerForm.EndBusy state
@@ -126,13 +127,15 @@ Public Sub OnDoubleClick( _
         Exit Sub
     End If
 
-    If managerForm.HandleDatePickerDoubleClick(target, ws.Range(DATE_CELL), cancel) Then
-        Exit Sub
-    End If
-
     If managerSheet.IsHit(target, ws, layout.SearchButton) Then
         cancel = True
         Refresh ws
+        Exit Sub
+    End If
+
+    If managerSheet.IsHit(target, ws, SEARCH_BUTTON) Then
+        cancel = True
+        SearchSparepart ws
         Exit Sub
     End If
 
@@ -159,14 +162,11 @@ Public Sub OnChange( _
 
     Set layout = GetLayout()
 
-    If managerPaging.IsViewCell(ws, layout, target) Then
-        If managerPaging.HasState(LAYOUT_KEY) Then Refresh ws
-        Exit Sub
-    End If
+    ' The search text is used by CARI SPESIFIK only.
+    If managerSheet.IsHit(target, ws, SEARCH_CELL) Then Exit Sub
 
-    ' A date chosen in formTanggal (or typed): load that day.
-    If managerSheet.IsHit(target, ws, DATE_CELL) Then
-        If IsDate(ws.Range(DATE_CELL).Cells(1, 1).value) Then Refresh ws
+    If managerPaging.IsViewCell(ws, layout, target) Then
+        If managerPaging.HasState(LAYOUT_KEY) Then LoadFirstPage ws, False
         Exit Sub
     End If
 
@@ -190,11 +190,46 @@ End Sub
 ' ACTIONS
 ' =========================================================
 
-' REFRESH: load page 1 of the stock list of the plant on
-' TANGGAL (count + rows, paged by
-' manufacturing_plant_stock_list_as_of).
+' REFRESH: empty the search box and load page 1 of every
+' sparepart of the plant.
 Public Sub Refresh( _
     ByVal ws As Worksheet)
+
+    Dim eventsWereOn As Boolean
+
+    eventsWereOn = Application.EnableEvents
+    Application.EnableEvents = False
+    ws.Range(SEARCH_CELL).Cells(1, 1).MergeArea.ClearContents
+    Application.EnableEvents = eventsWereOn
+
+    LoadFirstPage ws, True
+
+End Sub
+
+
+' CARI SPESIFIK: load page 1 of the spareparts whose
+' "code - name" or alias contains the text of NAMA SPAREPART.
+Public Sub SearchSparepart( _
+    ByVal ws As Worksheet)
+
+    If Len(Trim$(CStr(ws.Range(SEARCH_CELL).Cells(1, 1).value))) = 0 Then
+        managerForm.ShowWarning "Isi atau pilih NAMA SPAREPART yang dicari terlebih dahulu." & _
+            vbCrLf & "Klik REFRESH untuk menampilkan semua sparepart.", "Pencarian Sparepart"
+        managerSheet.SelectCell ws.Range(SEARCH_CELL)
+        Exit Sub
+    End If
+
+    LoadFirstPage ws, True
+
+End Sub
+
+
+' Page 1 of the stock list of the plant today (count + rows,
+' paged by manufacturing_plant_stock_list_as_of), filtered by
+' the search box. announce: popup with the result.
+Private Sub LoadFirstPage( _
+    ByVal ws As Worksheet, _
+    ByVal announce As Boolean)
 
     On Error GoTo ErrorHandler
 
@@ -203,14 +238,10 @@ Public Sub Refresh( _
 
     Set layout = GetLayout()
     mPlantName = managerSheet.ReadText(ws, layout.PlantCell, "LOKASI")
-    mAsOfDate = DateValue(managerSheet.ReadDate(ws, DATE_CELL, DATE_LABEL))
 
-    EnsureTypeColumn ws
+    EnsureColumns ws
 
-    LoadPage ws, managerPaging.FirstPageRequest(ws, layout), 1
-
-    ws.Range(AS_OF_CELL).NumberFormat = "dd-mmm-yyyy hh:mm"
-    ws.Range(AS_OF_CELL).value = Now
+    LoadPage ws, managerPaging.FirstPageRequest(ws, layout), 1, announce
 
     Exit Sub
 
@@ -241,7 +272,8 @@ End Sub
 Private Sub LoadPage( _
     ByVal ws As Worksheet, _
     ByVal request As PageRequest, _
-    ByVal pageNumber As Long)
+    ByVal pageNumber As Long, _
+    Optional ByVal announce As Boolean = False)
 
     On Error GoTo ErrorHandler
 
@@ -258,7 +290,7 @@ Private Sub LoadPage( _
 
     state = managerForm.BeginBusy("Mengambil data inventory...", True)
 
-    Set stocks = servicePlantStock.ListPlantStocksAsOf(mPlantName, mAsOfDate, request)
+    Set stocks = servicePlantStock.ListPlantStocksAsOf(mPlantName, Date, request)
     totalRows = servicePlantStock.CountPlantStocks(mPlantName, request)
 
     If stocks.Count > 0 Then
@@ -271,8 +303,9 @@ Private Sub LoadPage( _
 
             data(r, 1) = (pageNumber - 1) * request.PageSize + r
             data(r, 2) = stockItem.Sparepart.DisplayName
-            data(r, 3) = stockItem.StockOnDate
-            data(r, 4) = stockItem.Sparepart.UnitOfMeasurement
+            data(r, 3) = stockItem.Sparepart.Alias
+            data(r, 4) = stockItem.StockOnDate
+            data(r, 5) = stockItem.Sparepart.UnitOfMeasurement
             data(r, IX_TYPE) = stockItem.MovementType
             data(r, IX_ROP) = stockItem.ReorderPoint
             data(r, IX_SAFETY) = stockItem.SafetyStock
@@ -296,7 +329,22 @@ Private Sub LoadPage( _
 
     RenderPage ws
 
+    If announce Then
+        ws.Range(AS_OF_CELL).NumberFormat = "dd-mmm-yyyy hh:mm"
+        ws.Range(AS_OF_CELL).value = Now
+    End If
+
     managerForm.EndBusy state
+
+    If announce Then
+        If Len(request.FilterValue) > 0 Then
+            managerForm.ShowSearchResult totalRows, _
+                "Sparepart '" & request.FilterValue & "' tidak ditemukan di " & mPlantName & "."
+        Else
+            managerForm.ShowSearchResult totalRows, _
+                "Belum ada sparepart di " & mPlantName & "."
+        End If
+    End If
 
     Exit Sub
 
@@ -364,8 +412,10 @@ Public Sub SaveReorderPoint( _
 
     managerForm.EndBusy state
 
-    Application.StatusBar = stockItem.Sparepart.DisplayName & ": reorder point " & _
-        stockItem.ReorderPoint & ", safety stock " & stockItem.SafetyStock & "."
+    managerForm.ShowSuccess "Data " & stockItem.Sparepart.DisplayName & _
+        " berhasil disimpan." & vbCrLf & vbCrLf & _
+        "Reorder point: " & stockItem.ReorderPoint & vbCrLf & _
+        "Safety stock: " & stockItem.SafetyStock
 
     Exit Sub
 
@@ -393,11 +443,12 @@ Private Function GetLayout() As PagingLayout
         .PlantCell = "K5"
         .CountCell = "I10"
         .PagesCell = "J10"
-        .PrevButton = "L10"
-        .PageCell = "M10"
-        .NextButton = "N10"
-        .SearchButton = "Q8:R8"
-        .PageSizeCell = "R9"
+        .PrevButton = "M10"
+        .PageCell = "N10"
+        .NextButton = "O10"
+        .SearchButton = "R8:S8"
+        .PageSizeCell = "S9"
+        .FilterValueCell = SEARCH_CELL
     End With
 
     Set GetLayout = result
@@ -418,8 +469,8 @@ End Function
 
 Private Function ColumnFormats() As Variant
 
-    ColumnFormats = Array("0", managerSheet.TEXT_FORMAT, managerSheet.NUMBER_FORMAT, _
-        managerSheet.TEXT_FORMAT, managerSheet.TEXT_FORMAT, _
+    ColumnFormats = Array("0", managerSheet.TEXT_FORMAT, managerSheet.TEXT_FORMAT, _
+        managerSheet.NUMBER_FORMAT, managerSheet.TEXT_FORMAT, managerSheet.TEXT_FORMAT, _
         managerSheet.NUMBER_FORMAT, managerSheet.NUMBER_FORMAT, _
         managerSheet.DECIMAL_FORMAT, managerSheet.DECIMAL_FORMAT, managerSheet.NUMBER_FORMAT, _
         managerSheet.TEXT_FORMAT)
@@ -443,37 +494,23 @@ Private Sub RenderPage( _
 End Sub
 
 
-' TANGGAL: a date cell, today when it holds no date (older
-' workbooks had the PERIODE text "NOVEMBER 2026" there).
-Private Sub PrepareDateCell( _
+' NAMA SPAREPART: dropdown of the spareparts; any typed text
+' is allowed too (searched as "contains").
+Private Sub PrepareSearchCell( _
     ByVal ws As Worksheet)
 
-    Dim eventsWereOn As Boolean
-
-    eventsWereOn = Application.EnableEvents
-    Application.EnableEvents = False
-
-    ws.Range(DATE_LABEL_CELL).value = DATE_LABEL
-
-    With ws.Range(DATE_CELL).Cells(1, 1)
-        If VarType(.value) <> vbDate Then
-            .NumberFormat = managerSheet.DATE_FORMAT
-            .value = Date
-        End If
-    End With
-
-    managerSheet.PrepareDateCell ws, DATE_CELL, Date
-
-    Application.EnableEvents = eventsWereOn
+    managerList.ApplyDropdown ws.Range(SEARCH_CELL).Cells(1, 1).MergeArea, _
+        managerList.LIST_SPAREPART, False
 
 End Sub
 
 
-' Add TIPE SPAREPART after SATUAN when the table (from an
-' older workbook) does not have it yet. The conditional
-' formats are removed and made again by PrepareTable, so no
-' rule is left pointing at a shifted column.
-Private Sub EnsureTypeColumn( _
+' Add ALIAS after NAMA SPAREPART and TIPE SPAREPART after
+' SATUAN when the table (from an older workbook) does not
+' have them yet. The conditional formats are removed and made
+' again by PrepareTable, so no rule is left pointing at a
+' shifted column.
+Private Sub EnsureColumns( _
     ByVal ws As Worksheet)
 
     Dim tbl As ListObject
@@ -481,7 +518,8 @@ Private Sub EnsureTypeColumn( _
 
     Set tbl = managerTable.GetTable(ws, TABLE_NAME)
 
-    If managerTable.HasColumn(tbl, COL_TYPE) Then Exit Sub
+    If managerTable.HasColumn(tbl, COL_ALIAS) _
+        And managerTable.HasColumn(tbl, COL_TYPE) Then Exit Sub
 
     eventsWereOn = Application.EnableEvents
     Application.EnableEvents = False
@@ -489,7 +527,13 @@ Private Sub EnsureTypeColumn( _
     tbl.Range.FormatConditions.Delete
     managerPaging.Clear LAYOUT_KEY
 
-    tbl.ListColumns.Add(managerTable.GetColumnIndex(tbl, COL_UNIT) + 1).Name = COL_TYPE
+    If Not managerTable.HasColumn(tbl, COL_ALIAS) Then
+        tbl.ListColumns.Add(managerTable.GetColumnIndex(tbl, COL_SPAREPART) + 1).Name = COL_ALIAS
+    End If
+
+    If Not managerTable.HasColumn(tbl, COL_TYPE) Then
+        tbl.ListColumns.Add(managerTable.GetColumnIndex(tbl, COL_UNIT) + 1).Name = COL_TYPE
+    End If
 
     Application.EnableEvents = eventsWereOn
 

@@ -231,6 +231,11 @@ Public Sub SelectRow( _
 
     managerForm.EndBusy state
 
+    managerForm.ShowInfo "Detail request update " & item.OriginalUUID & _
+        " (" & item.TransactionType & ") ditampilkan." & vbCrLf & _
+        "Periksa perubahannya lalu klik " & LABEL_APPROVE & " atau " & LABEL_REJECT & ".", _
+        "Detail Request Update"
+
     Exit Sub
 
 ErrorHandler:

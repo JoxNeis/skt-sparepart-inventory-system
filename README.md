@@ -276,17 +276,29 @@ reorder_point = safety_stock + average_daily_usage × lead_time_days
 
 `service_level_z` defaults to 1.65 (95 % service level).
 
-### Inventory recap on a date and sparepart type
+### Inventory recap, stock count and sparepart type
 
-**REKAP INVENTORY** shows the plant on the day chosen in **TANGGAL** (K6,
-double-click for the date form; choosing a date loads it). JUMLAH STOK is the
-stock card balance at the end of that day, so a backdated report is possible.
-**DATA PER TANGGAL** is when the recap was loaded: a backdated document entered
-after that time only shows after REFRESH. The planning columns (ROP, safety
-stock, ...) are always the current values.
+**REKAP INVENTORY** shows the plant today: JUMLAH STOK (stock card balance),
+ALIAS, TIPE SPAREPART and the planning columns (ROP, safety stock, ...).
+REFRESH loads every sparepart. **NAMA SPAREPART** (J12) is a dropdown of the
+spareparts in which any text may also be typed; **CARI SPESIFIK** shows only
+the spareparts whose `code - name` or alias contains that text (ignoring case),
+so picking from the list finds one exact sparepart and typing part of a name
+finds the similar ones.
+
+**STOCK COUNT** is the stock on a chosen date. Choose LOKASI and **TANGGAL**
+(K6, double-click for the date form); choosing either loads the data, REFRESH
+loads it again. Every sparepart of the plant is listed with its stock card
+balance at the end of that day (NAMA SPAREPART, JUMLAH), sorted by name and
+split over two tables side by side (first half left, rest right).
+**DATA PER TANGGAL** is when the data was loaded: a backdated document entered
+after that time only shows after REFRESH.
+
+Both use `manufacturing_plant_stock_list_as_of` (STOCK COUNT with every row on
+one page).
 
 **TIPE SPAREPART** classifies every sparepart from its active requests in the
-12 rolling months up to TANGGAL (month 0 = the month ending on TANGGAL, month 1
+12 rolling months up to today (month 0 = the month ending today, month 1
 the one before it, ...), in `manufacturing_plant_stock_list_as_of`:
 
 | Type | Rule | Colour |
@@ -302,6 +314,19 @@ document in the application (go-live, `transactions.created_at`) and its
 earliest active request (`request_get_history_start`), so old requests imported
 with their real dates count. A plant live for 5 months is judged on those 5
 months: FAST MOVING is shown early, without waiting a year.
+
+### Order dates and the order report
+
+| Column | Sheet | Meaning |
+| --- | --- | --- |
+| ESTIMASI KEDATANGAN | REKAP PENDING ORDER | order date + lead time of the plant stock row (REKAP INVENTORY); empty when the lead time is 0 |
+| TANGGAL PENYELESAIAN | REKAP ORDER, REPORT ORDER | the date of the receive that made the order DATANG SEMUA (verification date, else arrival date); empty while the order is open |
+| SELISIH HARI | REPORT ORDER | TANGGAL PENYELESAIAN - TANGGAL ORDER in days; for an open order, today - TANGGAL ORDER |
+
+**REPORT ORDER** (sidebar REPORT > ORDER) lists the orders of the period like
+REKAP ORDER, read only, sorted by SELISIH HARI, largest first
+(`order_report_list` / `order_report_list_count`, keyset on
+`(day_difference DESC, id)`).
 
 ### Activity log
 
@@ -479,6 +504,9 @@ ALTER TABLE requests ADD CONSTRAINT ck_requests_quantity CHECK (quantity >= 0);
 - **Clickable cells are double-clicked**: menu rows in the sidebar, buttons
   (SIMPAN, CARI, TAMBAH BARIS, ...) and the action columns of tables
   (EDIT, HAPUS, CHECK, SIMPAN PO ID, SIMPAN).
+- **Every action button answers with a popup**: success (title *Berhasil*,
+  with the number of rows found for CARI / REFRESH), nothing found, cancelled,
+  or the error. Paging and sidebar clicks only show a popup for an error.
 - **Dates** are picked with the date form: double-click any date cell.
 - **Plants, spareparts, vendors and mobile posts** are dropdowns. Sparepart,
   vendor and mobile post dropdowns show and pass the display value
@@ -495,6 +523,9 @@ ALTER TABLE requests ADD CONSTRAINT ck_requests_quantity CHECK (quantity >= 0);
   (yellow) and shows AJUKAN; AJUKAN asks the reason and saves the proposal;
   BATAL restores the row; HAPUS proposes quantity 0. Proposals are approved or
   rejected on **REQUEST UPDATE** (CHECK shows old and new values).
+- **MD_SPAREPART**: EDIT loads the sparepart into the form (FORM EDIT
+  SPAREPART); SIMPAN saves the change, BATAL leaves edit mode. Spareparts are
+  not deleted here.
 - **PO ID** is saved directly (REKAP ORDER: type it; PENDING ORDER and INPUT
   PENERIMAAN: type it and save).
 - **KIRIM EMAIL** (INPUT ORDER) writes an unsent `.eml` email (in

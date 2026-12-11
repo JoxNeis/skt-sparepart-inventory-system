@@ -14,7 +14,7 @@
 --           Columns for p_filter_index:
 --           1 uuid, 2 po_number, 3 sparepart (code - name),
 --           4 quantity, 5 unit, 6 vendor (code - name), 7 order date,
---           8 estimated arrival, 9 status, 10 remarks,
+--           8 completion date, 9 status, 10 remarks,
 --           11 person in charge, 12 OK received, 13 remaining.
 --           Sorted by (order_date, id). Total rows: order_list_count.
 -- =====================================================================
@@ -42,6 +42,8 @@ SELECT
 	l.person_in_charge AS person_in_charge,
 	l.activated_at AS activated_at,
 	l.estimated_arrival AS estimated_arrival,
+	l.completion_date AS completion_date,
+	l.day_difference AS day_difference,
 	l.sparepart_id AS sparepart_id,
 	l.sparepart_code AS sparepart_code,
 	l.sparepart_name AS sparepart_name,
@@ -70,7 +72,7 @@ WHERE
 					l.sparepart_unit_of_measurement,
 					l.vendor_display,
 					l.order_date_text,
-					l.estimated_arrival_text,
+					l.completion_date_text,
 					l.status,
 					l.remarks,
 					l.person_in_charge,

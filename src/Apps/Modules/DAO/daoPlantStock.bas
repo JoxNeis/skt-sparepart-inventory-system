@@ -254,6 +254,7 @@ Private Function MapStock( _
 
     Dim stockItem As ManufacturingPlantStock
     Dim sparepartItem As Sparepart
+    Dim aliasText As String
 
     Set sparepartItem = New Sparepart
 
@@ -262,6 +263,11 @@ Private Function MapStock( _
         .Code = managerDatabase.FieldText(rs, "sparepart_code")
         .Name = managerDatabase.FieldText(rs, "sparepart_name")
         .UnitOfMeasurement = managerDatabase.FieldText(rs, "sparepart_unit_of_measurement")
+
+        If managerDatabase.HasField(rs, "sparepart_alias") Then
+            aliasText = managerDatabase.FieldText(rs, "sparepart_alias")
+            If Len(aliasText) > 0 Then .Alias = aliasText
+        End If
     End With
 
     Set stockItem = New ManufacturingPlantStock

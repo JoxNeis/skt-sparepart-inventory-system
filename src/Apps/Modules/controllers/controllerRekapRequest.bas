@@ -134,6 +134,7 @@ Public Sub OnDoubleClick( _
             ProposeDelete ws, rowIndex
         ElseIf labelText = managerSheet.LABEL_CANCEL Then
             RenderPage ws
+            managerForm.ShowInfo "Perubahan pada baris ini dibatalkan.", "Dibatalkan"
         End If
 
     End If
@@ -154,7 +155,7 @@ Public Sub OnChange( _
     Set layout = GetLayout()
 
     If managerPaging.IsViewCell(ws, layout, target) Then
-        If managerPaging.HasState(LAYOUT_KEY) Then Search ws
+        If managerPaging.HasState(LAYOUT_KEY) Then Search ws, False
         Exit Sub
     End If
 
@@ -182,7 +183,8 @@ End Sub
 ' CARI: remember the criteria and load page 1 (count + rows,
 ' paged by the query).
 Public Sub Search( _
-    ByVal ws As Worksheet)
+    ByVal ws As Worksheet, _
+    Optional ByVal announce As Boolean = True)
 
     On Error GoTo ErrorHandler
 
@@ -193,7 +195,7 @@ Public Sub Search( _
 
     managerPaging.ReadCriteria ws, layout, mPlantName, mFromDate, mToDate
 
-    LoadPage ws, managerPaging.FirstPageRequest(ws, layout, FilterHeaders()), 1
+    LoadPage ws, managerPaging.FirstPageRequest(ws, layout, FilterHeaders()), 1, announce
 
     Exit Sub
 
@@ -221,7 +223,8 @@ End Sub
 Private Sub LoadPage( _
     ByVal ws As Worksheet, _
     ByVal request As PageRequest, _
-    ByVal pageNumber As Long)
+    ByVal pageNumber As Long, _
+    Optional ByVal announce As Boolean = False)
 
     On Error GoTo ErrorHandler
 
@@ -279,7 +282,9 @@ Private Sub LoadPage( _
 
     managerForm.EndBusy state
 
-    If totalRows = 0 Then
+    If announce Then
+        managerForm.ShowSearchResult totalRows, "Tidak ada request pada periode ini."
+    ElseIf totalRows = 0 Then
         Application.StatusBar = "Tidak ada request pada periode ini."
     End If
 
